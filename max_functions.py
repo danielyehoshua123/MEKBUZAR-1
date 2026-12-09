@@ -10,7 +10,14 @@ def max_cpu(A, B):
      np.array
          element-wise maximum between A and B
      """
-    raise NotImplementedError("To be implemented")
+    C = np.empty_like(A)  #empty result matrix - same shape and type as A
+    for i in range(A.shape[0]):  #go though rows
+        for j in range(A.shape[1]):  #go though columns
+            if A[i, j] > B[i, j]:
+                C[i, j] = A[i, j]
+            else:
+                C[i, j] = B[i, j]
+    return C
 
 
 @njit(parallel=True)
@@ -21,7 +28,14 @@ def max_numba(A, B):
      np.array
          element-wise maximum between A and B
      """
-    raise NotImplementedError("To be implemented")
+    C = np.empty_like(A)  #empty result matrix - same shape and type as A
+    for i in prange(A.shape[0]):  #rows are divided between the cores
+        for j in range(A.shape[1]):  #columns as usual
+            if A[i, j] > B[i, j]:
+                C[i, j] = A[i, j]
+            else:
+                C[i, j] = B[i, j]
+    return C
 
 
 def max_gpu(A, B):
@@ -31,12 +45,21 @@ def max_gpu(A, B):
      np.array
          element-wise maximum between A and B
      """
-    raise NotImplementedError("To be implemented")
+    A_d = cuda.to_device(A)  #copy A to the GPU
+    B_d = cuda.to_device(B)  #copy B to the GPU
+    C_d = cuda.device_array_like(A)  #empty result matrix on the GPU - same shape and type as A
+    max_kernel[1000, 1000](A_d, B_d, C_d)  # 1000 blocks x 1000 threads - one thread per cell
+    return C_d.copy_to_host()  #copy the result back to the CPU
 
 
 @cuda.jit
 def max_kernel(A, B, C):
-    raise NotImplementedError("To be implemented")
+    i = cuda.blockIdx.x  #each block handles one row
+    j = cuda.threadIdx.x  #each thread in the block handles one column
+    if A[i, j] > B[i, j]:
+        C[i, j] = A[i, j]
+    else:
+        C[i, j] = B[i, j]
 
 
 def verify_solution():
