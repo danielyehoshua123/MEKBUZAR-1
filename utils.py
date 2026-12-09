@@ -6,13 +6,13 @@ def sigmoid(x):
      Parameters
      ----------
      x : np.ndarray input data
-    
+
      Returns
      -------
      np.ndarray
          sigmoid of the input x
      """
-    return 1/(1+np.exp(-x))
+    return 1 / (1 + np.exp(-x))
 
 
 def sigmoid_prime(x):
@@ -27,7 +27,8 @@ def sigmoid_prime(x):
              derivative of sigmoid of the input x
 
     """
-    return sigmoid(x)*(1-sigmoid(x))
+    #derivative of the sigmoid: s(x) * (1 - s(x))
+    return sigmoid(x) * (1 - sigmoid(x))
 
 
 def random_weights(sizes):
@@ -40,7 +41,8 @@ def random_weights(sizes):
          -------
          list of xavier initialized np arrays weight matrices
     """
-    return [xavier_initialization(sizes[i]),sizes(i+1) for i in range(len(sizes)-1)]
+    #one matrix of shape (sizes[i], sizes[i+1]) between every two adjacent layers
+    return [xavier_initialization(sizes[i], sizes[i + 1]) for i in range(len(sizes) - 1)]
 
 
 def zeros_weights(sizes):
@@ -53,7 +55,8 @@ def zeros_weights(sizes):
          -------
          list of zero np arrays weight matrices
     """
-    return [np.zeros(sizes[i],sizes[i+1]) for i in range(len(sizes)-1)]
+    #same shapes as random_weights & filled with zeros
+    return [np.zeros((sizes[i], sizes[i + 1])) for i in range(len(sizes) - 1)]
 
 
 def zeros_biases(sizes):
@@ -66,7 +69,9 @@ def zeros_biases(sizes):
          -------
          list of zero np arrays bias matrices
     """
-    return [np.zeros(size) for size in sizes[1:]]
+    #one zero vector per layer, including the input layer:
+    #network.py indexes biases by layer number, and biases[0] is unused
+    return [np.zeros(sizes[i]) for i in range(len(sizes))]
 
 
 def create_batches(data, labels, batch_size):
@@ -81,10 +86,10 @@ def create_batches(data, labels, batch_size):
          -------
          list of tuples of (data batch of batch_size, labels batch of batch_size)
     """
-    return [
-        (data[i:i + batch_size], labels[i:i + batch_size])
-        for i in range(0, len(data), batch_size)
-    ]
+    #batches start at 0, batch_size, 2*batch_size, ...
+    #slicing past the end returns the remaining samples, so the last batch may be smaller
+    return [(data[i:i + batch_size], labels[i:i + batch_size])
+            for i in range(0, len(data), batch_size)]
 
 
 def add_elementwise(list1, list2):
