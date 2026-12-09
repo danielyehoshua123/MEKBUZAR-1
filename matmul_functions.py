@@ -4,33 +4,54 @@ import timeit
 
 
 def matmul_transpose_trivial(X):
-    Y=np.zeros((len(X),len(X)))
-    for i in range(len(X)):
-        for j in range(len(X)):
-            for k in range(len(X[0])):
-                Y[i][j]+=X[i][k]*X[j][k]
-
-    return Y
+    n = X.shape[0]  #number of rows of X = size of the result
+    m = X.shape[1]  #length of each row
+    C = np.zeros((n, n))
+    for i in range(n):
+        for j in range(n):
+            for k in range(m):
+                #C[i, j] is the dot product of row i and row j of X
+                C[i, j] += X[i, k] * X[j, k]
+    return C
 
 
 @njit(parallel=True)
 def matmul_transpose_numba(X):
-    Y=np.zeros((len(X),len(X)))
-    for i in range(len(X)):
-        for j in range(len(X)):
-            for k in range(len(X[0])):
-                Y[i][j]+=X[i][k]*X[j][k]
-
-    raise NotImplementedError("To be implemented")
+    n = X.shape[0]
+    m = X.shape[1]
+    C = np.zeros((n, n))
+    for i in prange(n):  #rows of the result are divided between the cores
+        for j in range(n):
+            s = 0.0  #local sum - written to C once at the end
+            for k in range(m):
+                s += X[i, k] * X[j, k]
+            C[i, j] = s
+    return C
 
 
 def matmul_transpose_gpu(X):
-    raise NotImplementedError("To be implemented")
+    n = X.shape[0]
+    A_d = cuda.to_device(X)  #copy X to the GPU
+    C_d = cuda.device_array((n, n))  #empty n x n result matrix on the GPU
+    matmul_kernel[1, 1024](A_d, C_d)  #always 1 block of 1024 threads
+    return C_d.copy_to_host()  #copy the result back to the CPU
 
 
 @cuda.jit
 def matmul_kernel(A, C):
-    raise NotImplementedError("To be implemented")
+    n = A.shape[0]
+    m = A.shape[1]
+    tid = cuda.threadIdx.x  #this thread's index in the block
+    stride = cuda.blockDim.x  #number of threads in the block
+    #The result has n*n cells but there are only 1024 threads, so every
+    #thread handles cells tid, tid + 1024, tid + 2048, ...
+    for idx in range(tid, n * n, stride):
+        i = idx // n  #row of the cell
+        j = idx % n  #column of the cell
+        s = 0.0
+        for k in range(m):
+            s += A[i, k] * A[j, k]  #dot product of rows i and j
+        C[i, j] = s
 
 
 def verify_solution():
